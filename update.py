@@ -627,7 +627,6 @@ def update_danger(data, today):
 # ---------- main ----------
 COLS = ["date", "lb_depth_cm", "lb_swe_mm", "lb_prcp_mm", "lb_tavg_c", "lb_tmax_c", "lb_tmin_c", "lb_density_pct",
         "abt_wind_kmh", "abt_gust_kmh", "abt_wdir_deg", "abt_hours", "abt_src", "sfc_min_c", "td_min_c",
-        "nsf_h10", "nsf_r10", "nsf_g10", "nsf_acc", "nsf_est",
         "gp_depth_cm", "gp_swe_mm", "gp_prcp_mm", "gp_tavg_c", "gp_tmax_c", "gp_tmin_c", "gp_density_pct"]
 GP_COLS = [c for c in COLS if c.startswith("gp_")]
 
@@ -721,11 +720,11 @@ def main():
             if r != before and r["date"] not in changed:
                 changed.append(r["date"])
         changed.sort()
-    try:
-        nsf_changed = update_nsf(data, rows, today)
-    except Exception as e:
-        print(f"::warning::near-surface faceting model failed ({e})")
-        nsf_changed = False
+    # the near-surface faceting model was taken off the page (Dec 28, 2026); clear its old output from the data file
+    nsf_changed = data.pop("nsf", None) is not None
+    for r in rows:
+        for c in [c for c in r if c.startswith("nsf_")]:
+            del r[c]
     av_changed = update_avalanches(data, today)
     try:
         h_changed = ensure_history(today)

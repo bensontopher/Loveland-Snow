@@ -43,6 +43,9 @@ LOVELAND_PASS = (-105.8786, 39.6636)  # lon, lat: picks the CAIC forecast zone
 BOX = dict(lat0=39.60, lat1=39.73, lon0=-105.98, lon1=-105.80)  # reported avalanches: Loveland Pass corridor
 SIGMA = 5.670374e-8
 EMISSIVITY = 0.99
+FILL_DAYS = 150   # how far back station gaps are retried
+SFC_START = dt.date(2026, 12, 17)  # A-Basin Pali longwave record starts
+NSF_VERSION = 2   # bump to rerun the near-surface model from the season start
 
 
 def fetch(url, tries=3, accept=None, timeout=90):
@@ -174,7 +177,7 @@ def surface_hours(day):
     out = {}
     for m in hourly(WIND_STN, day) or []:
         out[m["_hour"]] = (_val(m, "dew_point"), None, _val(m, "air_temp"), m["_hour"])
-    for m in hourly(SFC_STN, day) or []:
+    for m in (hourly(SFC_STN, day) if day >= SFC_START else None) or []:
         s = lw_to_sfc(_val(m, "longwave_out"))
         dew, air = _val(m, "dew_point"), _val(m, "air_temp")
         old = out.get(m["_hour"], (None, None, None, m["_hour"]))
@@ -396,6 +399,12 @@ def nsf_day(st, day, depth_cm, swe_mm, temps, est=0):
 def update_nsf(data, rows, today):
     """Run the near-surface model forward from its saved state (or from the season start) through the latest row."""
     st = data.get("nsf")
+    if st and st.get("v") != NSF_VERSION:
+        print("Near-surface model inputs or code changed: rerunning it from the season start")
+        st = None
+        for r in rows:
+            for c in ("nsf_h10", "nsf_r10", "nsf_g10", "nsf_acc", "nsf_est"):
+                r[c] = None
     last = dt.date.fromisoformat(st["date"]) if st else dt.date(1900, 1, 1)
     changed = False
     for r in rows:
@@ -417,6 +426,7 @@ def update_nsf(data, rows, today):
             r[c] = met[c] if met else None
         changed = True
     if st:
+        st["v"] = NSF_VERSION
         data["nsf"] = st
     return changed
 
@@ -600,7 +610,7 @@ def main():
     days = [start + dt.timedelta(days=i) for i in range((yesterday - start).days + 1)]
     if days:
         load_hourly(WIND_STN, days[0], days[-1])
-        load_hourly(SFC_STN, max(days[0], dt.date(2026, 12, 17)), days[-1])
+        load_hourly(SFC_STN, max(days[0], SFC_START), days[-1])
     try:
         sn = snotel(days[0].isoformat(), yesterday.isoformat()) if days else {}
     except Exception as e:
@@ -624,17 +634,39 @@ def main():
             for c, v in g.items():
                 if v is not None:
                     row[c] = float(v)
-        if row.get("abt_wind_kmh") is None and (today - d).days <= 45:
+        if row.get("abt_wind_kmh") is None and (today - d).days <= FILL_DAYS:
             w = wind_day(d)
             if w:
                 row.update(w)
-        if row.get("sfc_min_c") is None and (today - d).days <= 45:
+        if row.get("sfc_min_c") is None and (today - d).days <= FILL_DAYS:
             s = surface_day(d)
             if s:
                 row.update(s)
         if row != before:
             changed.append(k)
     rows.sort(key=lambda r: r["date"])
+    # fill station gaps in older rows too (the CAIC API keeps the record), up to FILL_DAYS back
+    gaps = [r for r in rows if (today - dt.date.fromisoformat(r["date"])).days <= FILL_DAYS
+            and (r.get("abt_wind_kmh") is None or r.get("td_min_c") is None
+                 or (r.get("sfc_min_c") is None and r["date"] >= SFC_START.isoformat()))]
+    if gaps:
+        g0, g1 = dt.date.fromisoformat(gaps[0]["date"]), dt.date.fromisoformat(gaps[-1]["date"])
+        load_hourly(WIND_STN, g0, g1)
+        load_hourly(SFC_STN, max(g0, SFC_START), g1)
+        for r in gaps:
+            d = dt.date.fromisoformat(r["date"])
+            before = dict(r)
+            if r.get("abt_wind_kmh") is None:
+                w = wind_day(d)
+                if w:
+                    r.update(w)
+            if r.get("sfc_min_c") is None or r.get("td_min_c") is None:
+                s = surface_day(d)
+                if s:
+                    r.update({k: v for k, v in s.items() if r.get(k) is None})
+            if r != before and r["date"] not in changed:
+                changed.append(r["date"])
+        changed.sort()
     try:
         nsf_changed = update_nsf(data, rows, today)
     except Exception as e:

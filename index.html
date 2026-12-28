@@ -21,6 +21,9 @@ h1,h2,.big{font-family:'Barlow Semi Condensed',Barlow,sans-serif;font-weight:600
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 h1{font-size:clamp(32px,5vw,48px);text-wrap:balance}
 .sub{color:var(--mute);margin:6px 0 0}
+.dgnow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:4px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+.dgnow b{font-weight:600}.dgnow .bands{display:flex;gap:10px;flex-wrap:wrap}.dgnow .band{display:flex;align-items:center;gap:6px}
+.dgnow .sq{width:14px;height:14px;border-radius:2px;display:inline-block;border:1px solid var(--line)}.dgnow .pr{color:var(--mute)}.dgnow[hidden]{display:none}
 .elev{margin:10px 0 0;padding:8px 12px;border-left:3px solid var(--sand);background:var(--panel);border-radius:0 8px 8px 0;font-size:15px;max-width:76ch}
 .elev a{color:var(--blue)}
 .top{margin-bottom:20px}
@@ -162,8 +165,9 @@ h2{font-size:22px;margin-bottom:6px}
       <span><i class="sw dg" style="background:#000"></i>Extreme</span>
       <span><i class="sw dg" style="background:#c0c0c0"></i>No rating / normal caution</span>
     </div>
+    <div class="dgnow" id="dg-now" hidden></div>
     <div class="fig" id="f-danger" style="min-height:150px"></div>
-    <p class="note">Each day has three squares: above treeline (top), near treeline (middle) and below treeline (bottom), from the Colorado Avalanche Information Center forecast for the zone that holds Loveland Pass. CAIC rates one danger per elevation band, for all aspects; read the forecast for which slopes hold the problems. Gray is no rating. CAIC issues each forecast around 4:30 pm the day before; a day's squares appear here the morning after, alongside that day's snow and weather. CAIC's public feed only has the current forecast, so this chart starts on December 28, 2026. <a href="https://avalanche.state.co.us/">Today's forecast</a>.</p>
+    <p class="note">Each day has three squares: above treeline (top), near treeline (middle) and below treeline (bottom), from the Colorado Avalanche Information Center forecast for the zone that holds Loveland Pass. CAIC rates one danger per elevation band, for all aspects; read the forecast for which slopes hold the problems. Gray is no rating. CAIC issues each forecast around 4:30 pm the day before; the box above the chart shows the latest forecast as soon as it's out, and its squares join the chart the morning after, alongside that day's snow and weather. CAIC's public feed only has the current forecast, so this chart starts on December 28, 2026. <a href="https://avalanche.state.co.us/">Today's forecast</a>.</p>
   </section>
 
   <section class="card" id="avalanches">
@@ -480,7 +484,24 @@ document.querySelectorAll('#avperiod button').forEach(b=>b.addEventListener('cli
   if(p==='all'){avDays=0;selSeasons=new Set([cur,...allAv().map(a=>seasonOf(a.date))]);}else{selSeasons=new Set([cur]);avDays=p==='cur'?0:+p;}avChanged();}));
 const DG={G:['No rating / normal caution','#c0c0c0'],L:['Low','#50b848'],M:['Moderate','#fff200'],C:['Considerable','#f7941e'],H:['High','#ed1c24'],X:['Extreme','#000000']};
 let danger={};
+const PROB={persistentSlab:'Persistent slab',deepPersistentSlab:'Deep persistent slab',windSlab:'Wind slab',stormSlab:'Storm slab',
+  wetSlab:'Wet slab',wetLoose:'Wet loose',dryLoose:'Dry loose',cornice:'Cornice',glide:'Glide'};
+function drawDangerNow(){
+  const el=document.getElementById('dg-now'),last=rows.length?rows[rows.length-1].date:'';
+  const ahead=Object.values(danger).filter(d=>d.date>last).sort((a,b)=>a.date<b.date?-1:1);
+  const d=ahead[0]||Object.values(danger).sort((a,b)=>a.date<b.date?1:-1)[0];
+  el.replaceChildren();if(!d){el.hidden=true;return;}el.hidden=false;
+  const mk=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e;};
+  const dt=new Date(d.date+'T12:00:00');
+  el.append(mk('b',null,'Latest CAIC forecast, '+dt.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+':'));
+  const bands=mk('div','bands');
+  [['above','Above treeline'],['near','Near treeline'],['below','Below treeline']].forEach(([k,lab])=>{
+    const g=DG[d[k]]||DG.G,b=mk('span','band'),sq=mk('i','sq');sq.style.background=g[1];b.append(sq,mk('span',null,lab+': '+g[0]));bands.append(b);});
+  el.append(bands);
+  if(d.problems&&d.problems.length)el.append(mk('span','pr','Problems: '+d.problems.map(p=>PROB[p]||p.replace(/([A-Z])/g,' $1').toLowerCase()).join(', ')));
+}
 function drawDanger(){
+  drawDangerNow();
   const f=frame('f-danger',150,'Daily avalanche danger above, near and below treeline from the CAIC forecast',46,8),x=xs(f);
   const bands=[['above','Above'],['near','Near'],['below','Below']],rh=f.ih/3,gap=Math.min(2,x.step()*.15);
   bands.forEach(([k,lab],i)=>f.g.append('text').attr('x',-6).attr('y',i*rh+rh/2).attr('dy','0.35em').attr('text-anchor','end').style('font-size','12px').style('fill',css('--mute')).text(lab));

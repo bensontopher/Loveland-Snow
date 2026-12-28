@@ -106,13 +106,18 @@ h2{font-size:22px;margin-bottom:6px}
   </div>
 
   <section class="card" id="snow">
-    <h2>Loveland Basin (<span class="u" data-m="3,475 m" data-us="11,400 ft">3,475 m</span>): snow and precipitation</h2>
+    <h2>Loveland Basin (<span class="u" data-m="3,475 m" data-us="11,400 ft">3,475 m</span>) and Grizzly Peak (<span class="u" data-m="3,386 m" data-us="11,110 ft">3,386 m</span>): snow and precipitation</h2>
     <div class="leg">
+      <span><b>Loveland Basin:</b></span>
       <span><i class="sw" style="background:var(--teal)"></i><span>Estimated new snow (<span class="u" data-k="snow">cm</span>)</span></span>
       <span><span class="u" data-m="Snow depth (cm), faceting index at the night snow surface:" data-us="Snow depth (in), faceting index at the night snow surface:">Snow depth (cm), faceting index at the night snow surface:</span></span>
       <span><i class="sw" style="background:var(--green)"></i>under 1</span><span><i class="sw" style="background:var(--fac1)"></i>1–1.5</span><span><i class="sw" style="background:var(--orange)"></i>1.5–2</span><span><i class="sw" style="background:var(--red)"></i>2+</span>
       <span><i class="ln" style="border-top-style:dotted;border-color:var(--orange)"></i><span>Precipitation (<span class="u" data-k="water">mm</span>, right axis)</span></span>
       <span><i class="ln" style="border-width:3px;border-color:var(--blue)"></i><span>Snow water equivalent gained (<span class="u" data-k="water">mm</span>, right axis)</span></span>
+      <span><b>Grizzly Peak:</b></span>
+      <span><i class="sw" style="background:var(--violet)"></i><span>Estimated new snow</span></span>
+      <span><i class="ln" style="border-width:2px;border-color:var(--violet)"></i><span>Snow depth</span></span>
+      <span><i class="ln" style="border-top-style:dotted;border-width:3px;border-color:var(--violet)"></i><span>Precipitation (right axis)</span></span>
       <span><span style="color:var(--red)">▼</span><span>Avalanche(s) reported (<span style="color:var(--green)">▼</span> loose only). Above each cluster: the number of avalanches reported and a rose of their aspect and elevation</span></span>
     </div>
     <div class="fig" id="f-snow" style="min-height:380px"></div>
@@ -167,7 +172,7 @@ h2{font-size:22px;margin-bottom:6px}
     </div>
     <div class="dgnow" id="dg-now" hidden></div>
     <div class="fig" id="f-danger" style="min-height:150px"></div>
-    <p class="note">Each day has three squares: above treeline (top), near treeline (middle) and below treeline (bottom), from the Colorado Avalanche Information Center forecast for the zone that holds Loveland Pass. CAIC rates one danger per elevation band, for all aspects; read the forecast for which slopes hold the problems. Gray is no rating. CAIC issues each forecast around 4:30 pm the day before; the box above the chart shows the latest forecast as soon as it's out, and its squares join the chart the morning after, alongside that day's snow and weather. CAIC's public feed only has the current forecast, so this chart starts on December 28, 2026. <a href="https://avalanche.state.co.us/">Today's forecast</a>.</p>
+    <p class="note">Each day has three squares: above treeline (top), near treeline (middle) and below treeline (bottom), from the Colorado Avalanche Information Center forecast for the zone that holds Loveland Pass. CAIC rates one danger per elevation band, for all aspects; read the forecast for which slopes hold the problems. Gray is no rating. CAIC issues each forecast around 4:30 pm the day before; the box above the chart shows the latest forecast as soon as it's out, and its squares join the chart the morning after, alongside that day's snow and weather. Past days show the forecast that was in force on the afternoon of that day; days with no squares had no CAIC forecast (early season). <a href="https://avalanche.state.co.us/">Today's forecast</a>.</p>
   </section>
 
   <section class="card" id="avalanches">
@@ -195,7 +200,7 @@ h2{font-size:22px;margin-bottom:6px}
   </section>
 
   <footer class="credits">
-    <p><b>Data credits.</b> Loveland Basin: <a href="https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=602">USDA NRCS SNOTEL site Loveland Basin (602)</a>, 11,400 ft. Snow depth, snow water equivalent, daily precipitation, temperature and density are NRCS daily values, converted to metric. Precipitation and temperature days run midnight to midnight Pacific Standard Time, as NRCS reports them.</p>
+    <p><b>Data credits.</b> Loveland Basin: <a href="https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=602">USDA NRCS SNOTEL site Loveland Basin (602)</a>, 11,400 ft, and <a href="https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=505">USDA NRCS SNOTEL site Grizzly Peak (505)</a>, 11,110 ft, about 2 km south-southeast of Loveland Pass. Snow depth, snow water equivalent, daily precipitation, temperature and density are NRCS daily values, converted to metric; Grizzly Peak's new snow and precipitation follow the same rules as Loveland Basin's. The faceting colours, storm totals, temperature chart and summary numbers use Loveland Basin. Precipitation and temperature days run midnight to midnight Pacific Standard Time, as NRCS reports them.</p>
     <p>Wind: Arapahoe Basin summit station CAABT (Arapahoe Basin ski area), from the <a href="https://avalanche.state.co.us/weather/weather-stations">Colorado Avalanche Information Center weather station network</a>. Daily values are computed from hourly readings over Mountain Time days.</p>
     <p>Snow surface temperature and dew point: Arapahoe Basin Pali station CAABP (surface temperature from its outgoing longwave radiation, emissivity 0.99) and the A-Basin summit station, from CAIC; daily lows over Mountain Time days.</p>
     <p>Avalanches and danger: <a href="https://avalanche.state.co.us/">Colorado Avalanche Information Center</a> avalanche observations and backcountry forecasts. Reports come from forecasters, ski patrols, highway crews and the public; follow the links for full details, photos and comments.</p>
@@ -255,11 +260,11 @@ function hover(f,x,lines){
     }).on('pointerleave',()=>f.tip.style('display','none'));
 }
 function drawSnow(){
-  const f=frame('f-snow',380,'Loveland Basin daily estimated new snow and snow depth in cm, with daily precipitation and snow water equivalent gained in mm on the right axis, and markers and small aspect/elevation roses for each cluster of reported avalanches',46,90),x=xs(f),teal=css('--teal'),slate=css('--slate'),orange=css('--orange'),blue=css('--blue');
-  const y=d3.scaleLinear([0,Math.max(cv.snow(10),d3.max(rows,r=>Math.max(r.ns||0,r.dep||0)))*1.08],[f.ih,0]).nice();
+  const f=frame('f-snow',380,'Loveland Basin daily estimated new snow and snow depth in cm, with daily precipitation and snow water equivalent gained in mm on the right axis, and markers and small aspect/elevation roses for each cluster of reported avalanches',46,90),x=xs(f),teal=css('--teal'),slate=css('--slate'),orange=css('--orange'),blue=css('--blue'),violet=css('--violet');
+  const y=d3.scaleLinear([0,Math.max(cv.snow(10),d3.max(rows,r=>Math.max(r.ns||0,r.dep||0,r.gdep||0,r.gns||0)))*1.08],[f.ih,0]).nice();
   const W2=U==='us'?2:50,y2=d3.scaleLinear([0,W2],[f.ih,0]).clamp(true); // capped at 2 in / 50 mm; bigger days sit at the top with their value
   grid(f,y);yaxis(f,y,false,`Snow (${u('snow')})`);{const wt=yaxis(f,y2,true,'');wt.append('tspan').style('fill',orange).text('Precip');wt.append('tspan').text(' / ');wt.append('tspan').style('fill',blue).text('SWE');wt.append('tspan').text(` (${u('water')})`);}
-  const cx=r=>x(r.date)+x.bandwidth()/2,def=r=>r.dep!=null,bw=x.bandwidth()*.7,bo=x.bandwidth()*.15;
+  const cx=r=>x(r.date)+x.bandwidth()/2,def=r=>r.dep!=null,hasG=rows.some(r=>r.gdep!=null),bw=x.bandwidth()*(hasG?.45:.7),bo=x.bandwidth()*(hasG?.05:.15);
   // snow depth coloured day by day by the faceting index (see facIndex)
   const stp=x.step(),gid='fg'+Math.random().toString(36).slice(2,8);
   const lg=f.svg.append('defs').append('linearGradient').attr('id',gid).attr('gradientUnits','userSpaceOnUse').attr('x1',0).attr('x2',f.iw).attr('y1',0).attr('y2',0);
@@ -267,6 +272,8 @@ function drawSnow(){
   const depArea=d3.area().defined(def).x(cx).y0(f.ih).y1(r=>y(r.dep)),depLine=d3.line().defined(def).x(cx).y(r=>y(r.dep));
   f.g.append('path').datum(rows).attr('fill',`url(#${gid})`).attr('fill-opacity',.24).attr('d',depArea);
   f.g.append('g').selectAll('rect').data(rows.filter(r=>r.ns>0)).join('rect').attr('x',r=>x(r.date)+bo).attr('width',bw).attr('y',r=>y(r.ns)).attr('height',r=>f.ih-y(r.ns)).attr('rx',1.5).attr('fill',teal);
+  // Grizzly Peak new snow: right half of each day
+  f.g.append('g').selectAll('rect').data(rows.filter(r=>r.gns>0)).join('rect').attr('x',r=>x(r.date)+x.bandwidth()*.5).attr('width',bw).attr('y',r=>y(r.gns)).attr('height',r=>f.ih-y(r.gns)).attr('rx',1.5).attr('fill',violet).attr('fill-opacity',.85);
   // storm totals: days of new snow in a row (a one-day lull allowed) summed and labelled above the storm's tallest bar
   const storms=[];let cur=null,gap=0;
   rows.forEach(r=>{if(r.ns>0){if(cur&&gap<=1)cur.push(r);else{cur=[r];storms.push(cur);}gap=0;}else gap++;});
@@ -279,12 +286,15 @@ function drawSnow(){
   pg.append('rect').attr('x',o=>-o.w/2).attr('y',-9).attr('width',o=>o.w).attr('height',18).attr('rx',9).attr('fill',teal).attr('stroke',pnl).attr('stroke-width',1.5);
   pg.append('text').attr('text-anchor','middle').attr('dy','0.35em').style('fill','#fff').style('font-size','11.5px').style('font-weight',700).text(o=>o.lab);
   pg.append('title').text(o=>`New snow ${fDay(parse(o.d[0].date))}${o.d.length>1?'–'+fDay(parse(o.d[o.d.length-1].date)):''}: ${Math.round(o.t)} ${u('snow')}`);
+  f.g.append('path').datum(rows).attr('fill','none').attr('stroke',violet).attr('stroke-width',2).attr('stroke-linejoin','round').attr('d',d3.line().defined(r=>r.gdep!=null).x(cx).y(r=>y(r.gdep)));
   f.g.append('path').datum(rows).attr('fill','none').attr('stroke',`url(#${gid})`).attr('stroke-width',2.6).attr('stroke-linejoin','round').attr('d',depLine);
+  f.g.append('path').datum(rows).attr('fill','none').attr('stroke',violet).attr('stroke-width',2).attr('stroke-dasharray','2 3').attr('stroke-linecap','round').attr('d',d3.line().defined(r=>r.gpr!=null).x(cx).y(r=>y2(r.gpr)));
+  f.g.append('g').selectAll('circle').data(rows.filter(r=>r.gpr!=null)).join('circle').attr('cx',cx).attr('cy',r=>y2(r.gpr)).attr('r',2.2).attr('fill',violet);
   f.g.append('path').datum(rows).attr('fill','none').attr('stroke',orange).attr('stroke-width',2).attr('stroke-dasharray','2 3').attr('stroke-linecap','round').attr('d',d3.line().defined(r=>r.pr!=null).x(cx).y(r=>y2(r.pr)));
   f.g.append('g').selectAll('circle').data(rows.filter(r=>r.pr!=null)).join('circle').attr('cx',cx).attr('cy',r=>y2(r.pr)).attr('r',2.5).attr('fill',orange);
   f.g.append('path').datum(rows).attr('fill','none').attr('stroke',blue).attr('stroke-width',2.4).attr('stroke-linejoin','round').attr('d',d3.line().defined(r=>r.sg!=null).x(cx).y(r=>y2(r.sg)));
   f.g.append('g').selectAll('circle').data(rows.filter(r=>r.sg>0)).join('circle').attr('cx',cx).attr('cy',r=>y2(r.sg)).attr('r',3).attr('fill',blue);
-  const over=rows.flatMap(r=>[['pr',orange],['sg',blue]].filter(([k])=>r[k]!=null&&r[k]>W2).map(([k,c])=>({r,k,c})));
+  const over=rows.flatMap(r=>[['pr',orange],['sg',blue],['gpr',violet]].filter(([k])=>r[k]!=null&&r[k]>W2).map(([k,c])=>({r,k,c})));
   f.g.append('g').selectAll('text').data(over).join('text').attr('x',o=>cx(o.r)+5).attr('y',(o,i)=>9+12*over.slice(0,i).filter(p=>p.r===o.r).length)
     .style('fill',o=>o.c).style('font-size','11px').style('font-weight',600).text(o=>'↑ '+o.r[o.k].toFixed(u('wd'))+' '+u('water'));
   const avc=avDayCount(),avRed=css('--red');
@@ -310,7 +320,7 @@ function drawSnow(){
     if(firstX>cap.length*6.2+8)rg.append('text').attr('x',firstX-6).attr('y',-29-2*RR).attr('text-anchor','end').style('fill',avRed).style('font-size','12px').text(cap);}
   pillG.raise();
   xaxis(f,x);
-  hover(f,x,r=>[...(avc[r.date]?['▼ Avalanches reported: '+avc[r.date]]:[]),'Estimated new snow: '+fx(r.ns,0,u('snow')),'Snow depth: '+fx(r.dep,0,u('snow'))+(r.ch==null?'':' ('+(r.ch>0?'+':r.ch<0?'−':'±')+Math.abs(Math.round(r.ch))+' '+u('snow')+')'),...(r.fi==null?[]:['Faceting index: '+r.fi.toFixed(2)+' – '+facName(r.fi),'  snow surface low '+(U==='us'?Math.round(r.tsl*9/5+32)+' °F':r.tsl.toFixed(1)+' °C')+' ('+r.tsrc+')','  gradient '+(U==='us'?(r.tgd*5.49).toFixed(1)+' vs critical '+(r.tcr*5.49).toFixed(1)+' °F per ft':r.tgd.toFixed(1)+' vs critical '+r.tcr.toFixed(1)+' °C per 10 cm')+', snowpack about '+(U==='us'?Math.round(r.tsn*9/5+32)+' °F':r.tsn.toFixed(0)+' °C')]),'Precipitation: '+fx(r.pr,u('wd'),u('water'))+(r.prNoise?' (gauge read '+r.prRaw.toFixed(u('wd'))+' '+u('water')+' with no new snow: not counted)':''),'Snow water equivalent change: '+(r.sc==null?'–':(r.sc>0?'+':r.sc<0?'−':'±')+Math.abs(r.sc).toFixed(u('wd'))+' '+u('water'))+(r.sgNoise?' (snow depth did not rise: not counted as gained)':'')]);
+  hover(f,x,r=>[...(avc[r.date]?['▼ Avalanches reported: '+avc[r.date]]:[]),'Estimated new snow: '+fx(r.ns,0,u('snow')),'Snow depth: '+fx(r.dep,0,u('snow'))+(r.ch==null?'':' ('+(r.ch>0?'+':r.ch<0?'−':'±')+Math.abs(Math.round(r.ch))+' '+u('snow')+')'),...(r.fi==null?[]:['Faceting index: '+r.fi.toFixed(2)+' – '+facName(r.fi),'  snow surface low '+(U==='us'?Math.round(r.tsl*9/5+32)+' °F':r.tsl.toFixed(1)+' °C')+' ('+r.tsrc+')','  gradient '+(U==='us'?(r.tgd*5.49).toFixed(1)+' vs critical '+(r.tcr*5.49).toFixed(1)+' °F per ft':r.tgd.toFixed(1)+' vs critical '+r.tcr.toFixed(1)+' °C per 10 cm')+', snowpack about '+(U==='us'?Math.round(r.tsn*9/5+32)+' °F':r.tsn.toFixed(0)+' °C')]),'Precipitation: '+fx(r.pr,u('wd'),u('water'))+(r.prNoise?' (gauge read '+r.prRaw.toFixed(u('wd'))+' '+u('water')+' with no new snow: not counted)':''),'Snow water equivalent change: '+(r.sc==null?'–':(r.sc>0?'+':r.sc<0?'−':'±')+Math.abs(r.sc).toFixed(u('wd'))+' '+u('water'))+(r.sgNoise?' (snow depth did not rise: not counted as gained)':''),...(r.gdep==null&&r.gpr==null?[]:['Grizzly Peak: new snow '+fx(r.gns,0,u('snow'))+', depth '+fx(r.gdep,0,u('snow'))+', precipitation '+fx(r.gpr,u('wd'),u('water'))+(r.gprNoise?' (gauge read '+r.gprRaw.toFixed(u('wd'))+' with no new snow: not counted)':'')+', SWE change '+(r.gsc==null?'–':(r.gsc>0?'+':r.gsc<0?'−':'±')+Math.abs(r.gsc).toFixed(u('wd'))+' '+u('water'))])]);
 }
 function drawNsf(){
   const f=frame('f-nsf',230,'Hours each day that the top 10 cm of the Loveland Basin snowpack were above the critical faceting gradient, with faceting hours accumulated since the surface was last buried by new snow on the right axis',52,18),x=xs(f),vio=css('--violet'),ink=css('--ink'),mute=css('--mute');
@@ -565,7 +575,8 @@ function drawMap(){
 }
 function applyUnits(redraw){
   rows=raw.map(r=>({...r,dep:cv.snow(r.dep),ch:cv.snow(r.ch),ns:cv.snow(r.ns),swe:cv.water(r.swe),pr:cv.water(r.pr),prRaw:cv.water(r.prRaw),sc:cv.water(r.sc),sg:cv.water(r.sg),
-    tavg:cv.temp(r.tavg),tmin:cv.temp(r.tmin),tmax:cv.temp(r.tmax),w:cv.wind(r.w),g:cv.wind(r.g),fl:cv.elev(r.fl)}));
+    tavg:cv.temp(r.tavg),tmin:cv.temp(r.tmin),tmax:cv.temp(r.tmax),w:cv.wind(r.w),g:cv.wind(r.g),fl:cv.elev(r.fl),
+    gdep:cv.snow(r.gdep),gch:cv.snow(r.gch),gns:cv.snow(r.gns),gswe:cv.water(r.gswe),gpr:cv.water(r.gpr),gprRaw:cv.water(r.gprRaw),gsc:cv.water(r.gsc),gsg:cv.water(r.gsg)}));
   const last=k=>[...rows].reverse().find(r=>r[k]!=null);
   const lD=last('dep'),lW=last('w');
   kpi('k-dep',lD&&Math.round(lD.dep),u('snow'),lD&&fDay(parse(lD.date)));
@@ -580,10 +591,12 @@ const drawAll=()=>{if(rows.length){drawSnow();try{drawNsf();}catch(e){console.er
 const kpi=(id,val,unit,tail)=>document.getElementById(id).replaceChildren(val==null?'–':val+' ',Object.assign(document.createElement('small'),{textContent:val==null?'':unit+(tail?' · '+tail:'')}));
 const histP=fetch('avalanches_history.json').then(r=>r.ok?r.json():null).then(h=>{hist=(h&&h.avalanches)||[];}).catch(()=>{hist=[];});
 fetch('data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(async d=>{await histP;
-  rows=d.rows.map(r=>({date:r.date,dep:r.lb_depth_cm,swe:r.lb_swe_mm,pr:r.lb_prcp_mm,tavg:r.lb_tavg_c,tmax:r.lb_tmax_c,tmin:r.lb_tmin_c,den:r.lb_density_pct,w:r.abt_wind_kmh,g:r.abt_gust_kmh,dir:r.abt_wdir_deg,hrs:r.abt_hours,src:r.abt_src,tsfc:r.sfc_min_c,tdmin:r.td_min_c,nh:r.nsf_h10,nr:r.nsf_r10,ng:r.nsf_g10,nacc:r.nsf_acc,nest:r.nsf_est})).sort((a,b)=>a.date<b.date?-1:1);
+  rows=d.rows.map(r=>({date:r.date,dep:r.lb_depth_cm,swe:r.lb_swe_mm,pr:r.lb_prcp_mm,tavg:r.lb_tavg_c,tmax:r.lb_tmax_c,tmin:r.lb_tmin_c,den:r.lb_density_pct,w:r.abt_wind_kmh,g:r.abt_gust_kmh,dir:r.abt_wdir_deg,hrs:r.abt_hours,src:r.abt_src,tsfc:r.sfc_min_c,tdmin:r.td_min_c,nh:r.nsf_h10,nr:r.nsf_r10,ng:r.nsf_g10,nacc:r.nsf_acc,nest:r.nsf_est,gdep:r.gp_depth_cm,gswe:r.gp_swe_mm,gpr:r.gp_prcp_mm})).sort((a,b)=>a.date<b.date?-1:1);
   danger=Object.fromEntries((d.danger||[]).map(x=>[x.date,x]));nsfBuried=((d.nsf&&d.nsf.buried)||[]).slice();
   avs=(d.avalanches||[]).slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
-  rows.forEach((r,i)=>{const p=i>0?rows[i-1].dep:null,ps=i>0?rows[i-1].swe:null;r.ch=(r.dep!=null&&p!=null)?r.dep-p:null;r.ns=r.ch==null?null:Math.max(0,r.ch);r.sc=(r.swe!=null&&ps!=null)?Math.round((r.swe-ps)*10)/10:null;r.prRaw=r.pr;r.sgRaw=r.sc==null?null:Math.max(0,r.sc);r.real=r.ns>0||(r.prRaw!=null&&r.prRaw>=5);r.prNoise=r.pr!=null&&r.pr>0&&!r.real;if(r.prNoise)r.pr=0;r.sgNoise=r.sgRaw>0&&!r.real;r.sg=r.sgRaw==null?null:(r.sgNoise?0:r.sgRaw);r.fl=r.tavg==null?null:GB_ELEV+r.tavg*200;r.tg=(r.tavg==null||r.dep==null||r.dep<=0)?null:Math.max(0,-r.tavg)/r.dep*10;r.fi=facIndex(r);});
+  rows.forEach((r,i)=>{const p=i>0?rows[i-1].dep:null,ps=i>0?rows[i-1].swe:null;r.ch=(r.dep!=null&&p!=null)?r.dep-p:null;r.ns=r.ch==null?null:Math.max(0,r.ch);r.sc=(r.swe!=null&&ps!=null)?Math.round((r.swe-ps)*10)/10:null;r.prRaw=r.pr;r.sgRaw=r.sc==null?null:Math.max(0,r.sc);r.real=r.ns>0||(r.prRaw!=null&&r.prRaw>=5);r.prNoise=r.pr!=null&&r.pr>0&&!r.real;if(r.prNoise)r.pr=0;r.sgNoise=r.sgRaw>0&&!r.real;r.sg=r.sgRaw==null?null:(r.sgNoise?0:r.sgRaw);r.fl=r.tavg==null?null:GB_ELEV+r.tavg*200;r.tg=(r.tavg==null||r.dep==null||r.dep<=0)?null:Math.max(0,-r.tavg)/r.dep*10;r.fi=facIndex(r);
+    // Grizzly Peak: same rules as Loveland Basin
+    const gp=i>0?rows[i-1].gdep:null,gps=i>0?rows[i-1].gswe:null;r.gch=(r.gdep!=null&&gp!=null)?r.gdep-gp:null;r.gns=r.gch==null?null:Math.max(0,r.gch);r.gsc=(r.gswe!=null&&gps!=null)?Math.round((r.gswe-gps)*10)/10:null;r.gprRaw=r.gpr;const greal=r.gns>0||(r.gpr!=null&&r.gpr>=5);r.gprNoise=r.gpr!=null&&r.gpr>0&&!greal;if(r.gprNoise)r.gpr=0;r.gsg=r.gsc==null?null:(r.gsc>0&&greal?r.gsc:0);});
   raw=rows;
   applyUnits(false);
   if(d.updated)document.getElementById('asof').textContent='Last updated '+new Date(d.updated).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})+'.';

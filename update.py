@@ -32,7 +32,7 @@ UA = "Loveland-Snow tracker (github.com/bensontopher/Loveland-Snow)"
 DATA = "data.json"
 HIST = "avalanches_history.json"
 SEASON_START = "2026-10-01"
-AWDB = ("https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=602:CO:SNTL"
+AWDB = ("https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets={t}"
         "&elements=WTEQ,SNWD,PRCP,TAVG,TMAX,TMIN,SNDN&duration=DAILY"
         "&beginDate={b}&endDate={e}&periodRef=END")
 CAIC_API = "https://api.avalanche.state.co.us/api/v2"
@@ -72,8 +72,12 @@ def f_to_c(f):
 
 
 # ---------- Loveland Basin SNOTEL (NRCS) ----------
-def snotel(begin, end):
-    j = json.loads(fetch(AWDB.format(b=begin, e=end)))
+LB_TRIPLET = "602:CO:SNTL"   # Loveland Basin, 3,475 m / 11,400 ft
+GP_TRIPLET = "505:CO:SNTL"   # Grizzly Peak, 3,386 m / 11,110 ft
+
+
+def snotel(begin, end, triplet=LB_TRIPLET, p="lb"):
+    j = json.loads(fetch(AWDB.format(t=triplet, b=begin, e=end)))
     if not j or "data" not in j[0]:
         raise RuntimeError("NRCS answer has no data")
     el = {}
@@ -91,13 +95,13 @@ def snotel(begin, end):
     for d in days:
         g = lambda c: el.get(c, ({}, None))[0].get(d)
         sn, sw, pr = g("SNWD"), g("WTEQ"), g("PRCP")
-        out[d] = dict(
-            lb_depth_cm=None if sn is None else round(sn * 2.54, 1),
-            lb_swe_mm=None if sw is None else round(sw * 25.4, 1),
-            lb_prcp_mm=None if pr is None else round(pr * 25.4, 1),
-            lb_tavg_c=f_to_c(g("TAVG")), lb_tmax_c=f_to_c(g("TMAX")), lb_tmin_c=f_to_c(g("TMIN")),
-            lb_density_pct=g("SNDN"),
-        )
+        out[d] = {
+            p + "_depth_cm": None if sn is None else round(sn * 2.54, 1),
+            p + "_swe_mm": None if sw is None else round(sw * 25.4, 1),
+            p + "_prcp_mm": None if pr is None else round(pr * 25.4, 1),
+            p + "_tavg_c": f_to_c(g("TAVG")), p + "_tmax_c": f_to_c(g("TMAX")), p + "_tmin_c": f_to_c(g("TMIN")),
+            p + "_density_pct": g("SNDN"),
+        }
     return out
 
 
@@ -553,13 +557,10 @@ def _in_ring(x, y, ring):
     return c
 
 
-def update_danger(data, today):
-    try:
-        areas = json.loads(fetch(f"{CAIC_SITE}/avid/products/all/area?productType=avalancheforecast&includeExpired=true"))
-        prods = json.loads(fetch(f"{CAIC_SITE}/avid/products/all?productType=avalancheforecast&includeExpired=true"))
-    except Exception as e:
-        print(f"::warning::CAIC forecast not reachable ({e})")
-        return False
+def _danger_fetch(query):
+    """Day-1 danger record for the zone holding Loveland Pass from one CAIC forecast query, or None."""
+    areas = json.loads(fetch(f"{CAIC_SITE}/avid/products/all/area?productType=avalancheforecast&{query}"))
+    prods = json.loads(fetch(f"{CAIC_SITE}/avid/products/all?productType=avalancheforecast&{query}"))
     x, y = LOVELAND_PASS
     area_id = None
     for f in areas.get("features", []):
@@ -570,24 +571,54 @@ def update_danger(data, today):
             break
     fc = next((p for p in prods if p.get("type") == "avalancheforecast" and p.get("areaId") == area_id), None)
     if not fc:
-        print("::warning::No CAIC forecast found for the zone holding Loveland Pass")
-        return False
-    stored = {d["date"]: d for d in data.get("danger", [])}
-    changed = False
+        return None
     days = (fc.get("dangerRatings") or {}).get("days") or []
     probs = (fc.get("avalancheProblems") or {}).get("days") or []
-    for i, d in enumerate(days[:1]):  # day 1 is the forecast for that day; day 2 is an outlook
-        t = dt.datetime.fromisoformat(d["date"].replace("Z", "+00:00")).astimezone(DEN).date()
-        r = {k: RATING.get(str(d.get(k, "")).lower()) for k in ("alp", "tln", "btl")}
-        if not any(r.values()):
-            continue  # noForecast
-        rec = dict(date=t.isoformat(), above=r["alp"] or "G", near=r["tln"] or "G", below=r["btl"] or "G",
-                   problems=[p.get("type") for p in (probs[i] if i < len(probs) else [])],
-                   issued=fc.get("issueDateTime"))
-        if stored.get(rec["date"]) != rec:
+    if not days:
+        return None
+    d = days[0]  # day 1 is the forecast for that day; day 2 is an outlook
+    t = dt.datetime.fromisoformat(d["date"].replace("Z", "+00:00")).astimezone(DEN).date()
+    r = {k: RATING.get(str(d.get(k, "")).lower()) for k in ("alp", "tln", "btl")}
+    if not any(r.values()):
+        return None  # noForecast
+    return dict(date=t.isoformat(), above=r["alp"] or "G", near=r["tln"] or "G", below=r["btl"] or "G",
+                problems=[p.get("type") for p in (probs[0] if probs else [])], issued=fc.get("issueDateTime"))
+
+
+def update_danger(data, today):
+    """The current forecast, plus past days: CAIC's feed answers for a past moment with ?datetime=, so each day is filled
+    from the forecast that was in force at 2:30 pm that day (CAIC issues the next day's around 4:30 pm)."""
+    stored = {d["date"]: d for d in data.get("danger", [])}
+    changed = False
+
+    def put(rec):
+        nonlocal changed
+        if rec and stored.get(rec["date"]) != rec:
             stored[rec["date"]] = rec
             changed = True
             print(f"{rec['date']}: CAIC danger above/near/below treeline {rec['above']}/{rec['near']}/{rec['below']}")
+
+    try:
+        put(_danger_fetch("includeExpired=true"))
+    except Exception as e:
+        print(f"::warning::CAIC forecast not reachable ({e})")
+    d = dt.date.fromisoformat(data.get("danger_checked") or SEASON_START)
+    checked = None
+    while d < today:
+        if d.isoformat() not in stored:
+            t = dt.datetime.combine(d, dt.time(14, 30), DEN).astimezone(dt.timezone.utc)
+            try:
+                rec = _danger_fetch("datetime=" + t.strftime("%Y-%m-%dT%H:%M:%S.000Z"))
+            except Exception as e:
+                print(f"{d}: past CAIC forecast not reachable ({e}); will retry next run")
+                break
+            if rec and rec["date"] == d.isoformat():
+                put(rec)
+        checked = d
+        d += dt.timedelta(days=1)
+    if checked and checked.isoformat() != data.get("danger_checked"):
+        data["danger_checked"] = checked.isoformat()
+        changed = True
     if changed:
         data["danger"] = sorted(stored.values(), key=lambda d: d["date"])
     return changed
@@ -596,7 +627,9 @@ def update_danger(data, today):
 # ---------- main ----------
 COLS = ["date", "lb_depth_cm", "lb_swe_mm", "lb_prcp_mm", "lb_tavg_c", "lb_tmax_c", "lb_tmin_c", "lb_density_pct",
         "abt_wind_kmh", "abt_gust_kmh", "abt_wdir_deg", "abt_hours", "abt_src", "sfc_min_c", "td_min_c",
-        "nsf_h10", "nsf_r10", "nsf_g10", "nsf_acc", "nsf_est"]
+        "nsf_h10", "nsf_r10", "nsf_g10", "nsf_acc", "nsf_est",
+        "gp_depth_cm", "gp_swe_mm", "gp_prcp_mm", "gp_tavg_c", "gp_tmax_c", "gp_tmin_c", "gp_density_pct"]
+GP_COLS = [c for c in COLS if c.startswith("gp_")]
 
 
 def main():
@@ -645,6 +678,27 @@ def main():
         if row != before:
             changed.append(k)
     rows.sort(key=lambda r: r["date"])
+    # Grizzly Peak SNOTEL: a second snow site; fetched from the first row missing it (the whole season on the first run)
+    gp_missing = [r["date"] for r in rows if r.get("gp_depth_cm") is None
+                  and (today - dt.date.fromisoformat(r["date"])).days <= FILL_DAYS]
+    gp_from = min([gp_missing[0]] + ([days[0].isoformat()] if days else [])) if gp_missing else (days[0].isoformat() if days else None)
+    if gp_from:
+        try:
+            gp = snotel(gp_from, yesterday.isoformat(), GP_TRIPLET, "gp")
+        except Exception as e:
+            print(f"::warning::Grizzly Peak SNOTEL data not reachable ({e})")
+            gp = {}
+        for r in rows:
+            g = gp.get(r["date"])
+            if not g:
+                continue
+            new = {c: (None if g.get(c) is None else float(g[c])) for c in GP_COLS}
+            new = {c: v for c, v in new.items() if v is not None}
+            if any(r.get(c) != v for c, v in new.items()):
+                r.update(new)
+                if r["date"] not in changed:
+                    changed.append(r["date"])
+        changed.sort()
     # fill station gaps in older rows too (the CAIC API keeps the record), up to FILL_DAYS back
     gaps = [r for r in rows if (today - dt.date.fromisoformat(r["date"])).days <= FILL_DAYS
             and (r.get("abt_wind_kmh") is None or r.get("td_min_c") is None
@@ -689,7 +743,8 @@ def main():
         r = by_date[k]
         print(f"{k}: Loveland Basin depth {r['lb_depth_cm']} cm, SWE {r['lb_swe_mm']} mm, precip {r['lb_prcp_mm']} mm, "
               f"{r['lb_tavg_c']} °C | A-Basin summit wind {r.get('abt_wind_kmh')} km/h, gust {r.get('abt_gust_kmh')} | "
-              f"surface min {r.get('sfc_min_c')} °C")
+              f"surface min {r.get('sfc_min_c')} °C | Grizzly Peak depth {r.get('gp_depth_cm')} cm, "
+              f"precip {r.get('gp_prcp_mm')} mm")
     if len(changed) > 7:
         print(f"... and {len(changed) - 7} earlier days")
 
